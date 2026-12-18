@@ -435,7 +435,7 @@ function TariffCard({ title, unit, v, onChange, allowPerson }: { title: string; 
         ) : (
           <div className="space-y-2">
             {v.tiers.map((tr, i) => (
-              <div key={i} className="flex items-end gap-2">
+              <div key={i} className="flex items-start gap-2">
                 <Field label={i === v.tiers.length - 1 ? t('Bậc cuối (còn lại)') : t('Đến {u}', { u: unit })}>
                   <Input
                     type="number"
@@ -451,6 +451,7 @@ function TariffCard({ title, unit, v, onChange, allowPerson }: { title: string; 
                 {v.tiers.length > 1 && (
                   <Button
                     size="xs"
+                    className="mt-8"
                     variant="ghost"
                     aria-label={t('Xóa')}
                     onClick={() => {
