@@ -30,6 +30,7 @@ export default function Rooms() {
   return (
     <div>
       <PageHeader title={t('Nhà & phòng')} />
+      <div data-tour="rooms-tabs">
       <Tabs
         value={tab}
         onChange={setTab}
@@ -39,6 +40,7 @@ export default function Rooms() {
           { id: 'billing', label: t('Giá điện nước & hóa đơn') },
         ]}
       />
+      </div>
       <div className="mt-4">
         {tab === 'rooms' && <Venue />}
         {tab === 'services' && <Services />}
@@ -68,7 +70,7 @@ function Venue() {
     <div className="space-y-4">
       <div className="flex justify-between gap-2">
         <p className="text-sm text-slate-500">{t('Đổi giá phòng chỉ áp dụng cho hợp đồng lập sau; hợp đồng đang thuê giữ giá đã ký.')}</p>
-        <Button onClick={() => setEdit({ kind: 'building', v: null })}>
+        <Button data-tour="rooms-add-building" onClick={() => setEdit({ kind: 'building', v: null })}>
           <Plus size={16} /> {t('Thêm tòa nhà')}
         </Button>
       </div>

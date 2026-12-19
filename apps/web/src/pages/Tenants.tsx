@@ -22,14 +22,14 @@ export default function Tenants() {
   return (
     <div className="space-y-4">
       <PageHeader title={t('Người thuê')} subtitle={t('Người đứng hợp đồng và người ở cùng')} />
-      <Input className="max-w-sm" placeholder={t('Tìm tên, SĐT, số giấy tờ…')} value={q} onChange={(e) => setQ(e.target.value)} />
+      <Input data-tour="tenants-search" className="max-w-sm" placeholder={t('Tìm tên, SĐT, số giấy tờ…')} value={q} onChange={(e) => setQ(e.target.value)} />
       {list.isLoading ? (
         <Loading />
       ) : !list.data?.length ? (
         <Empty title={t('Không có người thuê')} />
       ) : (
         <Card>
-          <div className="overflow-x-auto">
+          <div data-tour="tenants-list" className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-slate-500">
                 <tr>

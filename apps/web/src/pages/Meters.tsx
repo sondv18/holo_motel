@@ -99,7 +99,7 @@ export default function Meters() {
   return (
     <div className="space-y-4">
       <PageHeader title={t('Chốt chỉ số điện nước')} subtitle={sheet.data ? t('Đã chốt {a}/{b} phòng', { a: done, b: rows.length }) : undefined} />
-      <div className="flex flex-wrap items-end gap-2">
+      <div data-tour="meters-filter" className="flex flex-wrap items-end gap-2">
         <div className="flex items-center gap-1">
           <Button size="sm" variant="ghost" onClick={() => setPeriod(shiftMonth(period, -1))} aria-label={t('Tháng trước')}>
             <ChevronLeft size={16} />
@@ -121,7 +121,7 @@ export default function Meters() {
           <Input type="date" value={readOn} onChange={(e) => setReadOn(e.target.value)} />
         </Field>
         {can('meter.read') && (
-          <Button className="ml-auto" onClick={() => void save()} loading={busy} disabled={items.length === 0}>
+          <Button data-tour="meters-save" className="ml-auto" onClick={() => void save()} loading={busy} disabled={items.length === 0}>
             {t('Lưu {n} chỉ số', { n: items.length })}
           </Button>
         )}
@@ -132,7 +132,7 @@ export default function Meters() {
         <Empty title={t('Không có phòng đang thuê')} />
       ) : (
         <Card>
-          <div className="overflow-x-auto">
+          <div data-tour="meters-sheet" className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-slate-500">
                 <tr>

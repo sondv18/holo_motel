@@ -35,7 +35,7 @@ export default function RoomMap() {
         subtitle={d && <Legend counts={d.counts} value={filter} onChange={setFilter} />}
         actions={
           can('contract.create') && (
-            <Button onClick={() => setForm({})}>
+            <Button data-tour="map-new-contract" onClick={() => setForm({})}>
               <Plus size={16} /> {t('Lập hợp đồng')}
             </Button>
           )
@@ -65,7 +65,7 @@ export default function RoomMap() {
                   return (
                     <div key={f.id}>
                       <div className="mb-2 text-sm font-semibold text-slate-500">{f.name}</div>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+                      <div data-tour="map-rooms" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
                         {rooms.map((r) => (
                           <RoomCard key={r.id} r={r} onClick={() => click(r)} />
                         ))}
@@ -144,7 +144,7 @@ function RoomCard({ r, onClick }: { r: MapRoomDto; onClick: () => void }) {
 
 function Legend({ counts, value, onChange }: { counts: Record<RoomStatus, number>; value: RoomStatus | ''; onChange: (v: RoomStatus | '') => void }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div data-tour="map-legend" className="flex flex-wrap gap-2">
       {(Object.keys(ROOM_STATUS) as RoomStatus[]).map((k) => (
         <button
           key={k}

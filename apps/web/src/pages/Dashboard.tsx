@@ -10,6 +10,7 @@ import { fmtDate, fmtVnd } from '../lib/format.ts';
 import { PHASE_COLOR, fmtMonth } from '../lib/motel.ts';
 import { Badge, Card, Loading, PageHeader } from '../components/ui.tsx';
 import { InvoiceView } from '../components/InvoiceView.tsx';
+import { OnboardingChecklist } from '../onboarding/index.ts';
 
 function Tile({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'red' | 'amber' }) {
   return (
@@ -35,13 +36,15 @@ export default function Dashboard() {
   return (
     <div className="space-y-4">
       <PageHeader title={t('Tổng quan')} subtitle={`${t('Hôm nay')} ${fmtDate(d.today)} · ${t('Kỳ')} ${fmtMonth(d.period)}`} />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <OnboardingChecklist />
+      <div data-tour="dash-stats" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Tile label={t('Lấp đầy')} value={`${d.occupancy}%`} sub={t('{a}/{b} phòng đang thuê · {p} người ở', { a: d.occupied, b: d.roomsTotal, p: d.people })} />
         <Tile label={t('Phòng trống')} value={d.vacant} sub={`${t('Sắp vào ở')}: ${d.upcoming} · ${t('Bảo trì')}: ${d.maintenance}`} />
         <Tile label={t('Đã lập hóa đơn tháng này')} value={fmtVnd(d.invoicedThisMonth)} sub={`${t('Đã thu trong tháng')}: ${fmtVnd(d.collectedThisMonth)}`} />
         <Tile label={t('Công nợ')} value={fmtVnd(d.debtTotal)} sub={`${t('Quá hạn')}: ${fmtVnd(d.overdueTotal)} · ${t('Cọc đang giữ')}: ${fmtVnd(d.depositHeld)}`} tone={d.overdueTotal > 0 ? 'red' : undefined} />
       </div>
       {todo.length > 0 && (
+        <div data-tour="dash-todo">
         <Card title={t('Việc cần làm')}>
           <ul className="space-y-1 text-sm">
             {todo.map((x) => (
@@ -53,6 +56,7 @@ export default function Dashboard() {
             ))}
           </ul>
         </Card>
+        </div>
       )}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title={t('Hóa đơn quá hạn')}>
