@@ -2,8 +2,10 @@
 
 Module `apps/web/src/onboarding/` chỉ khách từng bước ngay trên màn hình: tour Chào mừng, checklist người mới,
 tour theo từng màn, trang **Hướng dẫn** để xem lại, khung **Có gì mới** theo số phiên bản. Bản mẫu viết cho
-HOLO POS (`D:/ai_code/pos_local`), chép sang HOLO Motel: lõi giữ nguyên, phần riêng nhà thuốc ở `adapter.ts`
-(`APP_ID = 'motel'`), `tours/index.ts`, `i18n.en.ts`, `Provider.tsx` › `routeEvent` và phần test riêng.
+HOLO POS (`D:/ai_code/pos_local`), chép sang HOLO Motel: lõi giữ nguyên, phần riêng nhà trọ ở `adapter.ts`
+(`APP_ID = 'motel'`, `storeId` cố định `main` vì mỗi bản cài là một cơ sở), `tours/index.ts`, `facts.ts`,
+`i18n.en.ts`, `Provider.tsx` › `routeEvent`, `components.tsx` (tự có `Alert` / `SwitchRow` vì `ui.tsx` của khuôn
+HOLO Hotel không có) và phần test riêng.
 
 ## Nguyên tắc
 
@@ -16,9 +18,9 @@ HOLO POS (`D:/ai_code/pos_local`), chép sang HOLO Motel: lõi giữ nguyên, ph
 - **Chạy offline**: Driver.js (MIT) cài qua npm, đóng gói cùng app, không dùng CDN.
 - **Lưu trên máy**: trạng thái (đã xem, sự kiện, checklist thu gọn/ẩn, công tắc, phiên bản đã thấy) lưu
   `localStorage`, khóa `holo.onb.v1:<appId>:<storeId>:<userId>`. Không lưu gì trên server.
-- **Lọc theo vai trò**: tour khai báo `perms` (giống quyền của menu) và/hoặc `roles`. Nhân viên bán thuốc
-  chỉ thấy tour màn mình được dùng (Chào mừng, Lô & hạn dùng, Bán thuốc). Checklist chỉ hiện cho người có
-  `settings.manage` (chủ nhà thuốc). Màn Thiết lập lần đầu và Đăng nhập nằm ngoài Provider nên không bao giờ có tour.
+- **Lọc theo vai trò**: tour khai báo `perms` (giống quyền của menu, bảng quyền ở `packages/shared/src/roles.ts`)
+  và/hoặc `roles`. Nhân viên vận hành chỉ thấy tour màn mình được dùng (Chào mừng, Sơ đồ phòng, Hợp đồng, Chỉ số
+  điện nước, Hóa đơn, Người thuê, Bảo trì). Checklist chỉ hiện cho người có `settings.manage` (chủ nhà). Màn Thiết lập lần đầu và Đăng nhập nằm ngoài Provider nên không bao giờ có tour.
 - **Tắt được**: Cài đặt > Hướng dẫn (hoặc trang Hướng dẫn) có công tắc, lưu theo tài khoản trên máy đó.
   Tắt hẳn khi build: `VITE_HOLO_ONBOARDING=off pnpm build` (trang Hướng dẫn vẫn còn phần chữ).
 
@@ -45,41 +47,61 @@ HOLO POS (`D:/ai_code/pos_local`), chép sang HOLO Motel: lõi giữ nguyên, ph
 ## Hoạt động
 
 - **Hành trình liền mạch** (`JOURNEYS`, hiện có `journey-full` "Hướng dẫn đầy đủ"): chuỗi tour theo thứ tự
-  nghiệp vụ nhà thuốc — Tổng quan → Cài đặt nhà thuốc → Danh mục thuốc → Nhập hàng & kho (phiếu nhập theo lô)
-  → Lô & hạn dùng → Bán thuốc → Báo cáo. Mỗi tour là một
-  "màn"; tour vẫn chạy lẻ được.
+  công việc hằng tháng của nhà trọ — Tổng quan (`/dashboard`) → Cài đặt (`/settings`) → Nhà & phòng (`/rooms`:
+  tòa, tầng, phòng, dịch vụ, giá điện nước) → Sơ đồ phòng (`/map`: lập hợp đồng) → Hợp đồng (`/contracts`: gia hạn,
+  chuyển phòng, thanh lý, hoàn cọc) → Chỉ số điện nước (`/meters`) → Hóa đơn (`/invoices`: lập hóa đơn tháng, thu
+  tiền, nhắc nợ, phí chung) → Báo cáo (`/reports`: báo cáo kỳ, ca thu tiền, nhật ký). Mỗi tour là một "màn"; tour
+  vẫn chạy lẻ được. Tour Người thuê (`/tenants`) và Bảo trì (`/maintenance`) chỉ chạy lẻ, không nằm trong hành trình.
   - Bước cuối của mỗi màn có nút **"Tiếp: <màn kế> →"** (chuyển màn, chờ vẽ xong rồi chạy tiếp); **"Trước"** ở bước
     đầu màn quay về bước cuối màn trước; **"Bỏ qua"** hoặc ✕ dừng cả hành trình.
-  - Bộ đếm **"Màn 3/7 · Bước 2/4"**. Bước bị bỏ (vd. "Mở ca" khi ca đã mở, form chưa mở) **không tính** vào bộ đếm,
+  - Bộ đếm **"Màn 3/8 · Bước 2/4"**. Bước bị bỏ (vd. nút không có vì thiếu quyền, danh sách rỗng) **không tính** vào bộ đếm,
     và nút ở bước trước nó ghi đúng "Tiếp: <màn kế> →" / "Xong".
-  - Màn tài khoản không có quyền bị bỏ khỏi chuỗi (quản lý / dược sĩ phụ trách: Tổng quan → Danh mục thuốc →
-    Nhập hàng & kho → Lô & hạn dùng → Bán thuốc → Báo cáo; nhân viên bán thuốc: Tổng quan → Lô & hạn dùng → Bán thuốc). Màn lỗi hoặc thiếu hết phần tử
+  - Màn tài khoản không có quyền bị bỏ khỏi chuỗi:
+
+    | Vai trò | Hành trình |
+    | --- | --- |
+    | Chủ nhà (`owner`) | Tổng quan → Cài đặt → Nhà & phòng → Sơ đồ phòng → Hợp đồng → Chỉ số điện nước → Hóa đơn → Báo cáo |
+    | Quản lý (`manager`) | như chủ nhà, bỏ Cài đặt (không có `settings.manage`) |
+    | Kế toán (`accountant`) | Tổng quan → Sơ đồ phòng → Hợp đồng → Chỉ số điện nước → Hóa đơn → Báo cáo |
+    | Nhân viên vận hành (`staff`) | Tổng quan → Sơ đồ phòng → Hợp đồng → Chỉ số điện nước → Hóa đơn |
+
+    Trong màn, bước chỉ vào nút cần quyền (Lập hợp đồng, Lập hóa đơn tháng, Xuất Excel) là bước có điều kiện:
+    tài khoản không có nút thì bỏ qua. Màn lỗi hoặc thiếu hết phần tử
     được bỏ qua, hành trình đi tiếp màn kế, không dừng.
-  - Tự hiện ~1 giây sau khi chủ cửa hàng (`autoStartRoles: ['admin']` của hành trình) đăng nhập lần đầu. Đóng
+  - Tự hiện ~1 giây sau khi chủ nhà (`autoStartRoles: ['owner']` của hành trình) đăng nhập lần đầu. Đóng
     giữa chừng cũng tính là đã xem (không tự hiện lại) nhưng **lưu chỗ dừng** (màn + bước, `state.resume`).
   - Trang Hướng dẫn: **"Xem toàn bộ từ đầu"** và **"Tiếp tục từ chỗ dừng"** (hiện khi có chỗ dừng, ghi "Đang dừng ở:
     <màn>"). Xem hết thì xóa chỗ dừng. Bước đã lưu không còn trên thiết bị này (vd. bước chỉ có trên máy tính) thì
     tiếp ở bước sau đó; màn không còn quyền thì chạy từ đầu.
 - **Nút ❓** trên màn thuộc hành trình mở menu: **"Từ màn này đến hết"** (chạy hành trình từ màn đang xem; nếu màn có
-  nhiều trang, vd. Nhập hàng & kho, bắt đầu ở bước của trang đang mở), **"Chỉ màn này"**, "Tất cả hướng dẫn".
+  nhiều trang thì bắt đầu ở bước của trang đang mở; `/contracts/<id>` tính là màn Hợp đồng), **"Chỉ màn này"**, "Tất cả hướng dẫn".
   Màn không thuộc hành trình mà có tour thì chạy tour đó; không có tour thì mở trang Hướng dẫn.
 - Hộp giữa màn hình (bước không có `target`) có nền mờ phía sau (`body.holo-tour-center`).
-- **Checklist 6 việc** (Tổng quan + trang Hướng dẫn): thông tin nhà thuốc (đã có SĐT hoặc địa chỉ — `GET /settings`),
-  thuốc đầu tiên (`GET /products`), nhập thuốc theo lô (có phiếu nhập đã xác nhận — `GET /inventory/receipts`),
-  đơn thuốc đầu tiên (`GET /sales`): **tính từ dữ liệu thật**, không đếm lượt bấm. Hai việc không suy ra được từ
-  dữ liệu: *Kiểm tra lô cận hạn* (xem tour Lô & hạn dùng hoặc đã mở màn `/lots`), *Xem báo cáo*
-  (xem tour hoặc đã mở màn `/reports`). Tour In hóa đơn vẫn có ở trang Hướng dẫn (không nằm trong checklist). Đọc lại khi đổi màn (tối đa 4 giây/lần) và khi quay lại cửa sổ.
+- **Checklist 6 việc** (Tổng quan + trang Hướng dẫn), **tính từ dữ liệu thật**, không đếm lượt bấm (`facts.ts`,
+  chỉ gọi API GET có sẵn; lỗi hoặc thiếu quyền thì coi như chưa biết):
+
+  | Việc | Xong khi | Nguồn |
+  | --- | --- | --- |
+  | Điền thông tin nhà trọ | có số điện thoại hoặc địa chỉ | `GET /shop` |
+  | Khai báo tòa, tầng, phòng | có ít nhất một phòng | `GET /rooms` |
+  | Lập hợp đồng đầu tiên | có ít nhất một hợp đồng | `GET /contracts?limit=1` |
+  | Chốt chỉ số điện nước | xem tour Chỉ số điện nước hoặc đã mở `/meters` | sự kiện `visit:/meters` |
+  | Lập hóa đơn tháng đầu tiên | có ít nhất một hóa đơn | `GET /invoices?limit=1` |
+  | Xem báo cáo | xem tour Báo cáo hoặc đã mở `/reports` | sự kiện `visit:/reports` |
+
+  `Provider.tsx` › `routeEvent` ghi thêm `print:invoice` khi mở trang in hóa đơn (chưa dùng trong checklist).
+  Đọc lại khi đổi màn (tối đa 4 giây/lần) và khi quay lại cửa sổ.
   Bấm một việc chạy tour của việc đó. Thu gọn / ẩn được; mở lại ở trang Hướng dẫn.
-- **Xem lại**: (a) nút ❓ — nổi ở góc dưới phải mọi màn, trên màn bán hàng nằm ở thanh tab đơn (và nổi ở màn
-  Mở ca); (b) trang **Hướng dẫn** (menu Quản trị, cạnh Giới thiệu): thẻ hành trình như trên, rồi
+- **Xem lại**: (a) nút ❓ — nổi ở góc dưới phải mọi màn (HOLO Motel không có màn toàn màn hình nên
+  `INLINE_HELP_ROUTES` rỗng); (b) trang **Hướng dẫn** (mục menu ngay trên Cài đặt): thẻ hành trình như trên, rồi
   từng màn riêng lẻ mà tài khoản được xem, ✓ Đã xem / Mới / Có cập nhật, nút Xem / Xem lại, nút "Hiện lại hướng dẫn cho
   người mới" (xóa trạng thái đã xem, hiện lại checklist), công tắc bật/tắt, và nội dung
   `docs/HUONG-DAN-NHANH.txt`; (c) bấm việc trong checklist.
 - **Có gì mới**: HOLO Motel 0.1.0 là bản đầu tiên nên chưa có tour này; thêm từ bản sau. Tour có `whatsNewVersion`. Lần đầu mở app sau khi số phiên bản (`package.json`) tăng qua mốc đó,
   tour hiện một lần. Người dùng mới (chưa từng mở app) không thấy — họ xem hành trình đầy đủ.
 - **Tour nhiều màn**: bước có `route` khác màn hiện tại thì chuyển màn rồi chờ phần tử.
-- **Chuyển bước theo thao tác**: `advanceWhen: { appear: 'product-form' }` (phần tử xuất hiện) hoặc
-  `{ route: '/products' }` (đã sang màn). Bộ chạy tự kiểm tra mỗi 300 ms, không chèn lệnh vào hàm nghiệp vụ.
+- **Chuyển bước theo thao tác**: `advanceWhen: { appear: '<tên data-tour>' }` (phần tử xuất hiện) hoặc
+  `{ route: '/contracts' }` (đã sang màn). Tour hiện tại của HOLO Motel chưa dùng. Bộ chạy tự kiểm tra mỗi 300 ms, không chèn lệnh vào hàm nghiệp vụ.
 
 ## Thêm một tour
 
@@ -90,15 +112,15 @@ HOLO POS (`D:/ai_code/pos_local`), chép sang HOLO Motel: lõi giữ nguyên, ph
 2. Thêm `TourDef` vào `tours/index.ts`:
 
    ```ts
-   const customers: TourDef = {
-     id: 'customers',
-     title: 'Khách hàng và công nợ',
-     summary: 'Thêm khách, xem công nợ, thu nợ.',
-     routes: ['/customers'],          // nút ❓ ở màn này chạy tour
-     perms: ['customers.read'],       // ai được thấy
+   const users: TourDef = {
+     id: 'users',
+     title: 'Nhân viên và phân quyền',
+     summary: 'Thêm tài khoản, chọn vai trò.',
+     routes: ['/users'],              // nút ❓ ở màn này chạy tour
+     perms: ['users.manage'],         // ai được thấy
      steps: [
-       { target: 'customers-add', route: '/customers', title: 'Thêm khách', body: '...', side: 'bottom' },
-       { target: 'customer-form', optional: true, title: '...', body: '...' },
+       { target: 'users-add', route: '/users', title: 'Thêm nhân viên', body: '...', side: 'bottom' },
+       { target: 'users-list', optional: true, title: '...', body: '...' },
      ],
    };
    ```
@@ -115,12 +137,12 @@ HOLO POS (`D:/ai_code/pos_local`), chép sang HOLO Motel: lõi giữ nguyên, ph
      id: 'journey-full',
      title: 'Hướng dẫn đầy đủ',
      summary: '...',
-     tourIds: ['welcome', 'store-info', 'products', 'inventory', 'customers', 'sales', 'reports'],
-     autoStartRoles: ['admin'],
+     tourIds: ['welcome', 'store-info', 'venue', 'users', 'map', 'contracts', 'meters', 'invoices', 'reports'],
+     autoStartRoles: ['owner'],
    };
    ```
 
-   Hành trình khác (vd. cho thu ngân) là một `JourneyDef` nữa trong `JOURNEYS`. Bước đầu của tour nên có `route`
+   Hành trình khác (vd. riêng cho nhân viên) là một `JourneyDef` nữa trong `JOURNEYS`. Bước đầu của tour nên có `route`
    (để chạy từ màn khác thì chuyển màn được); tour trong hành trình không cần `autoStartRoles` riêng.
 5. `TZ=UTC pnpm test` (kiểm tra tĩnh selector + bản dịch), rồi chạy `scripts/tour-e2e.ts` trên app đang chạy.
 
@@ -134,16 +156,17 @@ TZ=UTC pnpm test        # gồm apps/web/src/onboarding/onboarding.test.ts
 pnpm typecheck && pnpm lint && pnpm build
 
 # Trên app đang chạy (Edge hoặc Chrome có sẵn trên máy; tài khoản thử, không dùng dữ liệu thật):
-MT_E2E_URL=http://127.0.0.1:48030 MT_E2E_USER=<chủ> MT_E2E_PASS=<mk> \
-MT_E2E_USER2=<nhân viên bán thuốc> MT_E2E_PASS2=<mk> MT_E2E_SHOTS=./tour-shots node scripts/tour-e2e.ts
-# Dược sĩ phụ trách / quản lý: chạy lại với MT_E2E_USER=<tài khoản đó>
+MT_E2E_URL=http://127.0.0.1:48070 MT_E2E_USER=<chủ nhà> MT_E2E_PASS=<mk> \
+MT_E2E_USER2=<nhân viên vận hành> MT_E2E_PASS2=<mk> MT_E2E_SHOTS=./tour-shots node scripts/tour-e2e.ts
+# Quản lý / kế toán: chạy lại với MT_E2E_USER=<tài khoản đó>
+# Nên dùng dữ liệu mẫu (Cài đặt > Dữ liệu mẫu) để các bước danh sách có dữ liệu.
 ```
 
 Kịch bản e2e báo lỗi (thoát mã 1) nếu phần tử `data-tour` của một bước không có trên màn hình tương ứng
 (trừ bước `optional`), nếu tour không hiện popover, hoặc còn lớp phủ sau bước cuối. Với hành trình, nó báo lỗi
 nếu thứ tự màn khác `journeySegments` theo quyền, số "Màn x/y" sai, bộ đếm bước vượt tổng, "Trước" ở đầu màn 2
 không về cuối màn 1, "Bỏ qua" không dừng, "Tiếp tục từ chỗ dừng" mở sai bước, hoặc ❓ > "Từ màn này đến hết" ở màn
-giữa không đi đúng tới hết. Nó mở ca nếu chưa mở.
+giữa không đi đúng tới hết. Kịch bản chỉ đọc, không ghi gì vào dữ liệu.
 
 ## Chép sang app HOLO khác (Salon, Cafe, Eat...)
 
@@ -172,7 +195,7 @@ giữa không đi đúng tới hết. Nó mở ca nếu chưa mở.
 3. `Layout.tsx`: mục menu `{ to: '/guide', label: 'Hướng dẫn', icon: <BookOpen size={18} /> }` cạnh Giới thiệu;
    `data-tour="nav-main"` cho thanh menu (dọc và ngang), `nav-mobile-menu` cho nút menu điện thoại,
    `nav-pos` (hoặc tên màn chính của app) nếu tour Chào mừng chỉ vào đó.
-4. `packages/shared/src/i18n/en/admin.ts`: `'Hướng dẫn': 'Guide'` (nhãn menu dịch bằng từ điển chung).
+4. `packages/shared/src/i18n/en.ts` (HOLO Motel; khuôn POS dùng `en/admin.ts`): `'Hướng dẫn': 'Guide'` (nhãn menu dịch bằng từ điển chung).
 5. Tổng quan: `<OnboardingChecklist />` dưới tiêu đề. Cài đặt: `<OnboardingSettingsCard />` (cả nhánh không phải quản trị).
 6. Màn toàn màn hình không có nút nổi: `<TourHelpButton />` ở thanh trên của màn đó.
 7. `LangSwitch.tsx`: `data-tour="lang-switch"`; `Appearance.tsx`: bọc `<div data-tour="settings-appearance">` (nếu tour dùng).
@@ -181,6 +204,8 @@ giữa không đi đúng tới hết. Nó mở ca nếu chưa mở.
 ## Giới hạn hiện tại
 
 - Trạng thái lưu theo máy: đổi máy/trình duyệt thì hành trình hiện lại và mất chỗ dừng (chấp nhận được, không sửa server).
-- Việc "In hóa đơn" chỉ đánh dấu khi xem tour hoặc mở trang in trong app; in im lặng qua launcher không đi qua
-  trang `/print/` của cửa sổ đó thì không đếm.
+- Việc "Chốt chỉ số điện nước" và "Xem báo cáo" tính theo lần mở màn / xem tour, không theo dữ liệu (API chỉ số
+  cần tham số kỳ; không thêm API mới).
+- Bước "danh sách hóa đơn" bị bỏ qua khi kỳ đang xem chưa có hóa đơn nào.
+- Chưa có tour "Có gì mới" (0.1.0 là bản đầu tiên).
 - Hướng dẫn dạng chữ chỉ có tiếng Việt.
