@@ -62,7 +62,7 @@ import * as money from '../app/money.ts';
 import * as tickets from '../app/tickets.ts';
 import * as reports from '../app/reports.ts';
 import { listAudit } from '../app/audit.ts';
-import { getBilling } from '../app/common.ts';
+import { getBilling, tz } from '../app/common.ts';
 import { requirePerm } from '../app/perm.ts';
 import { seedDemo } from '../app/demo.ts';
 import { SESSION_COOKIE } from './app.ts';
@@ -120,6 +120,8 @@ export async function registerRoutes(app: FastifyInstance, ctx: AppContext): Pro
     mode: ctx.isServer ? 'server' : 'desktop',
     needsToken: !!ctx.opts.server?.setupToken,
     version: ctx.opts.version,
+    // Múi giờ của cơ sở (trống thì múi giờ của máy chủ): giao diện tính ngày / kỳ nghiệp vụ theo múi giờ này
+    timezone: tz(ctx) ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
   }));
   app.post(`${P}/setup`, async (req) => {
     auth.setup(ctx, SetupInput.parse(req.body));

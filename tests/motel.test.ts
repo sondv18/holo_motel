@@ -432,3 +432,10 @@ describe('chuyển phòng, thanh lý, hủy', () => {
     expect(csv.body.startsWith('﻿')).toBe(true);
   });
 });
+
+describe('múi giờ cơ sở cho giao diện', () => {
+  it('/setup/status trả múi giờ của cơ sở', async () => {
+    const r = await app.inject({ method: 'GET', url: '/api/v1/setup/status', headers: { host: '127.0.0.1' } });
+    expect(r.json().timezone).toBe(TZ);
+  });
+});

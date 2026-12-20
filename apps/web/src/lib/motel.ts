@@ -2,6 +2,7 @@
 // Nhãn, màu và tiện ích dùng chung cho các màn nhà trọ.
 import type { ContractPhase, InvoiceStatus, LedgerMethod, RoomStatus } from '@motel/shared';
 import { api } from './api.ts';
+import { dayIso } from './format.ts';
 
 export const ROOM_STATUS: Record<RoomStatus, { label: string; box: string; dot: string }> = {
   vacant: { label: 'Trống', box: 'border-emerald-300 bg-emerald-50 hover:border-emerald-400', dot: 'bg-emerald-500' },
@@ -27,12 +28,8 @@ export const METHOD_LABELS: Record<LedgerMethod, string> = { cash: 'Tiền mặt
 export const LEDGER_KIND_LABELS: Record<string, string> = { deposit_in: 'Thu cọc', deposit_out: 'Hoàn / cấn trừ cọc', payment: 'Thu tiền', refund: 'Hoàn tiền' };
 
 const p2 = (n: number) => String(n).padStart(2, '0');
-/** Ngày hôm nay (giờ máy) + n ngày, dạng yyyy-mm-dd. */
-export function dayIso(n = 0): string {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
-}
+/** Ngày hôm nay (giờ cơ sở) + n ngày, dạng yyyy-mm-dd. */
+export { dayIso };
 export const thisMonth = () => dayIso().slice(0, 7);
 export function shiftMonth(ym: string, n: number): string {
   const [y, m] = ym.split('-').map(Number);

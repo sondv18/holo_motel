@@ -11,6 +11,7 @@ import { Toasts } from './components/Toasts.tsx';
 import { LoginPage } from './pages/Login.tsx';
 import { useLive } from './lib/live.ts';
 import { SetupPage } from './pages/Setup.tsx';
+import { setZone } from './lib/zone.ts';
 import { OnboardingProvider } from './onboarding/index.ts';
 
 const Dashboard = lazy(() => import('./pages/Dashboard.tsx'));
@@ -41,7 +42,8 @@ export function App() {
 
   const load = async () => {
     try {
-      const st = await api.get<{ setup: boolean; mode: 'desktop' | 'server'; needsToken: boolean; version: string }>('/setup/status');
+      const st = await api.get<{ setup: boolean; mode: 'desktop' | 'server'; needsToken: boolean; version: string; timezone?: string }>('/setup/status');
+      setZone(st.timezone);
       setMode(st.mode);
       setVersion(st.version);
       setNeedsToken(st.needsToken);

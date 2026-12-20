@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { addDays, zonedToMs } from '@motel/shared';
 import { getLang } from './i18n.ts';
+import { zone, zonedDay } from './zone.ts';
 
 export const loc = () => (getLang() === 'en' ? 'en-US' : 'vi-VN');
 
@@ -14,7 +16,7 @@ export const fmtNum = (n: number) => new Intl.NumberFormat(loc()).format(noNegZe
 export const fmtVnd = (n: number) => new Intl.NumberFormat(loc(), { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(noNegZero(n));
 export const fmtUsd = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 1 ? 4 : 2 }).format(n);
 export const fmtDateTime = (ms: number | null | undefined) =>
-  ms ? new Intl.DateTimeFormat(loc(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(ms) : '';
+  ms ? new Intl.DateTimeFormat(loc(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: zone() }).format(ms) : '';
 export const fmtDate = (iso: string | null | undefined) => {
   if (!iso) return '';
   const [y, m, d] = iso.split('-');
@@ -32,13 +34,14 @@ export function fmtAgo(ms: number): string {
   return fmtDateTime(ms);
 }
 
-/** Ngày hôm nay theo giờ máy, dạng yyyy-mm-dd. */
-export function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+/** Ngày hôm nay theo múi giờ của cơ sở (không theo máy đang mở, không theo UTC), dạng yyyy-mm-dd. */
+export const todayIso = (): string => zonedDay(Date.now());
 
+/** Hôm nay + n ngày (giờ cơ sở). */
+export const dayIso = (n = 0): string => (n ? addDays(todayIso(), n) : todayIso());
+
+/** Đầu tháng hiện tại (00:00 ngày 1 giờ cơ sở), mili-giây UTC. */
 export function monthStartMs(): number {
-  const d = new Date();
-  return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  const [y, m] = todayIso().split('-').map(Number);
+  return zonedToMs(y!, m!, 1, 0, 0, zone());
 }

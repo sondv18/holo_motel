@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ShopDto } from '@motel/shared';
 import { api, errMsg } from '../lib/api.ts';
+import { setZone } from '../lib/zone.ts';
 import { t } from '../lib/i18n.ts';
 import { toast, useApp } from '../lib/store.ts';
 import { Appearance } from '../components/Appearance.tsx';
@@ -64,7 +65,9 @@ function Shop() {
     setBusy(true);
     try {
       await api.put('/shop', f);
-      await qc.invalidateQueries({ queryKey: ['shop'] });
+      // đổi múi giờ: giao diện tính lại theo múi giờ mới (trống = múi giờ máy chủ)
+      setZone((await api.get<{ timezone?: string }>('/setup/status')).timezone);
+      await qc.invalidateQueries();
       toast(t('Đã lưu'));
     } catch (e) {
       toast(errMsg(e), 'error');
