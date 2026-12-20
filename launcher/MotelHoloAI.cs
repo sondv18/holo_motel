@@ -17,7 +17,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("HOLO Motel")]
 [assembly: AssemblyProduct("HOLO Motel")]
-[assembly: AssemblyDescription("Quan ly quan cat toc - GPL-3.0-or-later")]
+[assembly: AssemblyDescription("Quan ly nha tro, chung cu mini - GPL-3.0-or-later")]
 [assembly: AssemblyCopyright("HOLO Motel contributors - GPL-3.0-or-later")]
 
 namespace MotelHoloAI
