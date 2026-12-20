@@ -11,6 +11,7 @@ import { fmtDateTime, fmtVnd } from '../lib/format.ts';
 import { toast, useApp } from '../lib/store.ts';
 import { Badge, Button, Card, Empty, Field, Input, Loading, PageHeader, Select, Textarea } from '../components/ui.tsx';
 import { ActionModal, MoneyInput, Toggle } from '../components/Kit.tsx';
+import { canChargeTenant } from '../lib/motel.ts';
 
 const COLOR: Record<TicketStatus, string> = { open: 'amber', doing: 'blue', done: 'emerald', cancelled: 'slate' };
 
@@ -76,6 +77,7 @@ export default function Maintenance() {
 }
 
 function TicketModal({ x, onClose, onDone }: { x: TicketDto | null; onClose: () => void; onDone: () => unknown }) {
+  const can = useApp((s) => s.can);
   const map = useQuery({ queryKey: ['map'], queryFn: () => api.get<RoomMapDto>('/map') });
   const rooms = (map.data?.buildings ?? []).flatMap((b) => b.floors.flatMap((f) => f.rooms.map((r) => ({ id: r.id, label: `${b.name} · ${r.name}`, rented: !!r.contract }))));
   const [roomId, setRoom] = useState(x?.roomId ?? '');
@@ -85,13 +87,14 @@ function TicketModal({ x, onClose, onDone }: { x: TicketDto | null; onClose: () 
   const [cost, setCost] = useState(x?.cost ?? 0);
   const [chargeTenant, setCharge] = useState(false);
   const room = rooms.find((r) => r.id === roomId);
+  const showCharge = canChargeTenant({ rented: !!room?.rented, charged: !!x?.chargedContractId, cost, canInvoice: can('invoice.create') });
   return (
     <ActionModal
       title={x ? t('Phiếu bảo trì') : t('Báo hỏng')}
       onClose={onClose}
       disabled={!roomId}
       onSubmit={async () => {
-        const body = { roomId, title, note, status, cost, chargeTenant };
+        const body = { roomId, title, note, status, cost, chargeTenant: showCharge && chargeTenant };
         if (x) await api.put(`/tickets/${x.id}`, body);
         else await api.post('/tickets', body);
         toast(t('Đã lưu'));
@@ -128,7 +131,7 @@ function TicketModal({ x, onClose, onDone }: { x: TicketDto | null; onClose: () 
           <MoneyInput value={cost} onChange={setCost} />
         </Field>
       </div>
-      {room?.rented && !x?.chargedContractId && cost > 0 && <Toggle checked={chargeTenant} onChange={setCharge} label={t('Tính chi phí này cho người thuê (vào hóa đơn kỳ tới)')} />}
+      {showCharge && <Toggle checked={chargeTenant} onChange={setCharge} label={t('Tính chi phí này cho người thuê (vào hóa đơn kỳ tới)')} />}
     </ActionModal>
   );
 }

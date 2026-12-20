@@ -454,3 +454,15 @@ describe('quyền bảo trì phòng', () => {
     expect((await staff.req('POST', '/buildings', { name: 'Tòa B' })).statusCode).toBe(403);
   });
 });
+
+describe('phiếu bảo trì tính phí cho người thuê', () => {
+  it('nhân viên vận hành không có invoice.create: máy chủ từ chối tính phí, giao diện ẩn ô này (canChargeTenant)', async () => {
+    await contract();
+    const staff = await userClient('staff');
+    const r = await staff.req('POST', '/tickets', { roomId: r101, title: 'Vòi nước', note: '', status: 'done', cost: 200_000, chargeTenant: true });
+    expect(r.statusCode).toBe(422);
+    expect(r.body).toContain('không có quyền');
+    const ok = await staff.ok('POST', '/tickets', { roomId: r101, title: 'Vòi nước', note: '', status: 'done', cost: 200_000, chargeTenant: false });
+    expect(ok.chargedContractId).toBeNull();
+  });
+});

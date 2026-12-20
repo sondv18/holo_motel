@@ -43,6 +43,8 @@ export function endAfterMonths(start: string, n: number): string {
   const t = new Date(y!, m! - 1 + n, Math.min(d!, last) - 1);
   return `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}`;
 }
+/** Phiếu bảo trì: chỉ hiện ô "Tính chi phí cho người thuê" khi máy chủ sẽ nhận (cần quyền lập phát sinh invoice.create). */
+export const canChargeTenant = (o: { rented: boolean; charged: boolean; cost: number; canInvoice: boolean }) => o.canInvoice && o.rented && !o.charged && o.cost > 0;
 export const fmtMonth = (ym: string) => `${ym.slice(5, 7)}/${ym.slice(0, 4)}`;
 
 /** Thu nhỏ ảnh (cạnh dài 1280px, JPEG) rồi tải lên; trả id ảnh. */
