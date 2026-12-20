@@ -4,6 +4,7 @@
 //  2) Chạy thật từng tour qua giao diện (trang Hướng dẫn > Xem, bấm Tiếp tới hết) và chụp ảnh từng bước.
 //  3) Hành trình liền mạch: chạy trọn từ đầu (trang Hướng dẫn > Xem toàn bộ), kiểm tra thứ tự màn, nút "Tiếp: <màn> →",
 //     "Trước" quay về màn trước; dừng giữa chừng rồi "Tiếp tục từ chỗ dừng"; bấm ❓ > "Từ màn này đến hết" ở màn giữa.
+// Trình duyệt chạy tiếng Việt (--lang=vi-VN, locale vi-VN) ở múi giờ Asia/Ho_Chi_Minh; kiểm ngày hiện dạng dd/mm/yyyy.
 // Chạy trên máy tính (1366x800) và điện thoại (390x844). Không ghi gì vào dữ liệu.
 //
 // Cách chạy (Node 26 chạy thẳng file .ts):
@@ -38,8 +39,9 @@ const sel = (n: string) => `[data-tour="${n}"]`;
 
 async function launch(): Promise<Browser> {
   const b = process.env.MT_E2E_BROWSER ?? 'msedge';
-  if (b === 'msedge' || b === 'chrome') return chromium.launch({ channel: b, headless: true });
-  return chromium.launch({ executablePath: b, headless: true });
+  const args = ['--lang=vi-VN'];
+  if (b === 'msedge' || b === 'chrome') return chromium.launch({ channel: b, headless: true, args });
+  return chromium.launch({ executablePath: b, headless: true, args });
 }
 
 async function visible(page: Page, names: string[], timeout: number): Promise<boolean> {
@@ -268,12 +270,21 @@ async function runJourney(page: Page, label: string, viewer: { role: string; per
   }
 }
 
+/** Ngày hiện dạng dd/mm/yyyy theo giờ Việt Nam (Tổng quan: "Hôm nay dd/mm/yyyy"). */
+async function checkDate(page: Page, label: string, viewer: { permissions: string[] }) {
+  if (!viewer.permissions.includes('room.view')) return;
+  await page.goto(BASE + '/dashboard');
+  const want = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+  const ok = await page.getByText(`Hôm nay ${want}`).first().waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false);
+  if (!ok) errors.push(`[${label}] Tổng quan không hiện "Hôm nay ${want}"`);
+}
+
 const browser = await launch();
 try {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   for (const acc of accounts) {
     for (const vp of VIEWPORTS) {
-      const ctx = await browser.newContext({ ...vp.opts, locale: 'vi-VN' });
+      const ctx = await browser.newContext({ ...vp.opts, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' });
       const me = await login(ctx, acc.user, acc.pass);
       await quietOnboarding(ctx, me.storeId, me.id);
       const page = await ctx.newPage();
@@ -283,6 +294,7 @@ try {
       await checkSelectors(page, label, me, vp.desktop);
       await runTours(page, label, me);
       await runJourney(page, label, me, vp.desktop);
+      await checkDate(page, label, me);
       await ctx.close();
     }
   }
