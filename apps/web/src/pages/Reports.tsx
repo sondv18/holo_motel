@@ -17,7 +17,8 @@ type Tab = 'summary' | 'shift' | 'audit';
 
 export default function Reports() {
   const can = useApp((s) => s.can);
-  const [tab, setTab] = useState<Tab>('summary');
+  // Nhân viên vận hành chỉ có quyền ca (shift.manage), không xem báo cáo kỳ: mở thẳng tab Ca thu tiền
+  const [tab, setTab] = useState<Tab>(can('report.view') ? 'summary' : 'shift');
   return (
     <div>
       <PageHeader title={t('Báo cáo & ca')} />
@@ -26,13 +27,13 @@ export default function Reports() {
         value={tab}
         onChange={setTab}
         items={[
-          { id: 'summary', label: t('Báo cáo kỳ') },
+          ...(can('report.view') ? [{ id: 'summary' as Tab, label: t('Báo cáo kỳ') }] : []),
           { id: 'shift', label: t('Ca thu tiền') },
           ...(can('audit.view') ? [{ id: 'audit' as Tab, label: t('Nhật ký thao tác') }] : []),
         ]}
       />
       </div>
-      {tab === 'summary' && <Summary />}
+      {tab === 'summary' && can('report.view') && <Summary />}
       {tab === 'shift' && <Shifts />}
       {tab === 'audit' && <Audit />}
     </div>

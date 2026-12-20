@@ -2,9 +2,9 @@
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { BookOpen, Building2, ChartColumn, ExternalLink, FileSignature, Gauge, LayoutDashboard, LayoutGrid, LifeBuoy, LogOut, Menu, ReceiptText, Settings, UserCog, Users, Wrench, X } from 'lucide-react';
-import type { Permission } from '@motel/shared';
 import { api, errMsg } from '../lib/api.ts';
 import { t } from '../lib/i18n.ts';
+import { canSee } from '../lib/nav.ts';
 import { toast, useApp } from '../lib/store.ts';
 import { cx } from './ui.tsx';
 import { LangSwitch } from './LangSwitch.tsx';
@@ -21,21 +21,21 @@ export function Layout({ children }: { children: ReactNode }) {
   const wide = /^\/(map|dashboard|contracts|invoices|meters|reports)$/.test(loc.pathname);
 
   // Menu theo quyền của vai trò (docs/02-dac-ta.md mục Phân quyền)
-  const all: { to: string; label: string; icon: ReactNode; end?: boolean; need?: Permission }[] = [
-    { to: '/map', label: t('Sơ đồ phòng'), icon: <LayoutGrid size={18} />, need: 'room.view' },
-    { to: '/contracts', label: t('Hợp đồng'), icon: <FileSignature size={18} />, need: 'room.view' },
-    { to: '/meters', label: t('Chỉ số điện nước'), icon: <Gauge size={18} />, need: 'meter.read' },
-    { to: '/invoices', label: t('Hóa đơn'), icon: <ReceiptText size={18} />, need: 'room.view' },
-    { to: '/tenants', label: t('Người thuê'), icon: <Users size={18} />, need: 'room.view' },
-    { to: '/maintenance', label: t('Bảo trì'), icon: <Wrench size={18} />, need: 'room.view' },
-    { to: '/dashboard', label: t('Tổng quan'), icon: <LayoutDashboard size={18} />, need: 'room.view' },
-    { to: '/reports', label: t('Báo cáo & ca'), icon: <ChartColumn size={18} />, need: 'report.view' },
-    { to: '/rooms', label: t('Nhà & phòng'), icon: <Building2 size={18} />, need: 'venue.manage' },
-    { to: '/users', label: t('Nhân viên'), icon: <UserCog size={18} />, need: 'users.manage' },
+  const all: { to: string; label: string; icon: ReactNode; end?: boolean }[] = [
+    { to: '/map', label: t('Sơ đồ phòng'), icon: <LayoutGrid size={18} /> },
+    { to: '/contracts', label: t('Hợp đồng'), icon: <FileSignature size={18} /> },
+    { to: '/meters', label: t('Chỉ số điện nước'), icon: <Gauge size={18} /> },
+    { to: '/invoices', label: t('Hóa đơn'), icon: <ReceiptText size={18} /> },
+    { to: '/tenants', label: t('Người thuê'), icon: <Users size={18} /> },
+    { to: '/maintenance', label: t('Bảo trì'), icon: <Wrench size={18} /> },
+    { to: '/dashboard', label: t('Tổng quan'), icon: <LayoutDashboard size={18} /> },
+    { to: '/reports', label: t('Báo cáo & ca'), icon: <ChartColumn size={18} /> },
+    { to: '/rooms', label: t('Nhà & phòng'), icon: <Building2 size={18} /> },
+    { to: '/users', label: t('Nhân viên'), icon: <UserCog size={18} /> },
     { to: '/guide', label: t('Hướng dẫn'), icon: <BookOpen size={18} /> },
     { to: '/settings', label: t('Cài đặt'), icon: <Settings size={18} /> },
   ];
-  const items = all.filter((i) => !i.need || can(i.need));
+  const items = all.filter((i) => canSee(i.to, can));
 
   const logout = async () => {
     await api.post('/auth/logout').catch(() => undefined);
