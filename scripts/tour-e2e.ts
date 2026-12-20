@@ -4,6 +4,8 @@
 //  2) Chạy thật từng tour qua giao diện (trang Hướng dẫn > Xem, bấm Tiếp tới hết) và chụp ảnh từng bước.
 //  3) Hành trình liền mạch: chạy trọn từ đầu (trang Hướng dẫn > Xem toàn bộ), kiểm tra thứ tự màn, nút "Tiếp: <màn> →",
 //     "Trước" quay về màn trước; dừng giữa chừng rồi "Tiếp tục từ chỗ dừng"; bấm ❓ > "Từ màn này đến hết" ở màn giữa.
+//  4) Màn tải chậm: làm chậm API của màn 1,5 giây, bấm ❓ ngay khi vào màn; tổng "Bước x/y" phải bằng lúc tải nhanh
+//     (phần tử data-tour của bước tùy chọn phải có từ lúc vào màn), và không đổi giữa chừng trong hành trình.
 // Trình duyệt chạy tiếng Việt (--lang=vi-VN, locale vi-VN) ở múi giờ Asia/Ho_Chi_Minh; kiểm ngày hiện dạng dd/mm/yyyy.
 // Chạy trên máy tính (1366x800) và điện thoại (390x844). Không ghi gì vào dữ liệu.
 //
@@ -13,7 +15,7 @@
 //   node scripts/tour-e2e.ts
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContext, type Page, type Route } from 'playwright-core';
 import { FULL_JOURNEY, TOURS } from '../apps/web/src/onboarding/tours/index.ts';
 import { journeySegments, stepsForDevice, visibleTours } from '../apps/web/src/onboarding/registry.ts';
 
@@ -179,6 +181,7 @@ const isNextScreen = (t: string) => /^(Tiếp|Next): .+ →$/.test(t);
 async function driveJourney(page: Page, label: string, tag: string, expected: string[], total = expected.length): Promise<string[]> {
   const visited: string[] = [];
   let shot = 0;
+  const totals = new Map<string, string>();
   for (let n = 0; n < 80; n++) {
     const p = await readPop(page);
     if (!p) {
@@ -195,6 +198,12 @@ async function driveJourney(page: Page, label: string, tag: string, expected: st
     }
     const m = /(?:Bước|Step) (\d+)\/(\d+)/.exec(p.progress);
     if (m && Number(m[1]) > Number(m[2])) errors.push(`[${label}] ${tag}: bộ đếm sai "${p.progress}"`);
+    // tổng số bước của một màn không được đổi giữa chừng (vd. dữ liệu về muộn, mở bản ghi)
+    if (m) {
+      const first = totals.get(p.tour);
+      if (first === undefined) totals.set(p.tour, m[2]!);
+      else if (first !== m[2]) errors.push(`[${label}] ${tag}: tổng bước màn ${p.tour} đổi ${first} → ${m[2]} ("${p.progress}")`);
+    }
     if (isDone(p.next)) {
       await page.locator('.driver-popover-next-btn').click();
       break;
@@ -257,6 +266,8 @@ async function runJourney(page: Page, label: string, viewer: { role: string; per
 
   // 3) ❓ ở màn giữa > "Từ màn này đến hết"
   const mid = segs[Math.min(ids.length - 1, Math.max(1, Math.floor(ids.length / 2)))]!;
+  // Dữ liệu màn tải chậm (máy yếu, mạng LAN): bước tùy chọn chưa vẽ lúc bấm ❓ không được làm lệch bộ đếm / nút "Xong"
+  await page.route(SLOW_API, slow);
   await page.goto(BASE + (mid.routes?.[0] ?? '/'));
   const help = page.locator('[data-tour="onb-help"]:visible').first();
   await help.waitFor({ state: 'visible', timeout: 8000 }).catch(() => errors.push(`[${label}] không thấy nút ❓ trên ${mid.routes?.[0]}`));
@@ -267,6 +278,43 @@ async function runJourney(page: Page, label: string, viewer: { role: string; per
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${label}-nut-hoi-menu.png`) });
     await fromHere.click();
     await driveJourney(page, label, `tu-man-${mid.id}`, ids.slice(ids.indexOf(mid.id)), ids.length);
+  }
+  await page.unroute(SLOW_API, slow);
+}
+
+// API dữ liệu của các màn (không gồm đăng nhập, /auth/me, /setup/status)
+const SLOW_API = /\/api\/v1\/(map|contracts|invoices|meters|tenants|tickets|reports|dashboard|shop|buildings|floors|rooms|services|billing|shared-costs|shifts|users)(\/|\?|$)/;
+const slow = async (route: Route) => {
+  await new Promise((r) => setTimeout(r, 1500));
+  await route.continue().catch(() => undefined);
+};
+
+/** Bấm ❓ > "Chỉ màn này" (hoặc chạy thẳng tour của màn), trả tổng số bước của bước đầu. */
+async function helpTotal(page: Page, route: string): Promise<string | null> {
+  await page.goto(BASE + route);
+  const help = page.locator('[data-tour="onb-help"]:visible').first();
+  if (!(await help.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false))) return null;
+  await help.click();
+  const only = page.locator('[data-onb-help="only-here"]');
+  if (await only.waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) await only.click();
+  const p = await readPop(page);
+  if (!p) return null;
+  await page.locator('.driver-popover-close-btn').click().catch(() => undefined);
+  await page.waitForTimeout(300);
+  return /(?:Bước|Step) \d+\/(\d+)/.exec(p.progress)?.[1] ?? null;
+}
+
+/** Mỗi màn có tour: tổng số bước khi bấm ❓ lúc màn còn đang tải phải bằng lúc đã tải xong. */
+async function checkSlowLoad(page: Page, label: string, viewer: { role: string; permissions: string[] }) {
+  for (const tour of visibleTours(TOURS, viewer).filter((t) => !t.hidden && t.routes?.[0] && !t.routes[0].includes(':'))) {
+    const route = tour.routes![0]!;
+    const fast = await helpTotal(page, route);
+    await page.route(SLOW_API, slow);
+    const slowTotal = await helpTotal(page, route);
+    await page.unroute(SLOW_API, slow);
+    if (fast === null || slowTotal === null) warn.push(`[${label}] ${route}: không mở được tour bằng ❓`);
+    else if (fast !== slowTotal) errors.push(`[${label}] ${route}: bấm ❓ lúc đang tải được ${slowTotal} bước, tải xong ${fast} bước`);
+    else console.log(`  ${label} ${route} tải chậm: ${slowTotal} bước`);
   }
 }
 
@@ -294,6 +342,7 @@ try {
       await checkSelectors(page, label, me, vp.desktop);
       await runTours(page, label, me);
       await runJourney(page, label, me, vp.desktop);
+      await checkSlowLoad(page, label, me);
       await checkDate(page, label, me);
       await ctx.close();
     }

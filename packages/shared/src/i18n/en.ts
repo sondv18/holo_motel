@@ -463,6 +463,7 @@ export const EN: Record<string, string> = {
   'Việc cần làm': 'To do',
   'Hóa đơn quá hạn': 'Overdue invoices',
   'Không có hóa đơn quá hạn.': 'No overdue invoices.',
+  'Không có việc cần làm.': 'Nothing to do.',
   'hạn': 'due',
   'Hợp đồng sắp hết hạn': 'Expiring contracts',
   'Không có hợp đồng sắp hết hạn.': 'No expiring contracts.',

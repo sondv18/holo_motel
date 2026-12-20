@@ -72,12 +72,14 @@ export default function Contracts() {
           </Select>
         )}
       </div>
+      {/* Khung data-tour luôn có, kể cả lúc đang tải: bấm ❓ khi dữ liệu chưa về không bỏ nhầm bước */}
+      <div data-tour="contracts-list">
       {!list.data ? (
         <Loading />
       ) : list.data.length === 0 ? (
         <Empty title={t('Không có hợp đồng')} />
       ) : (
-        <div data-tour="contracts-list" className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs text-slate-500">
               <tr>
@@ -123,6 +125,7 @@ export default function Contracts() {
           </table>
         </div>
       )}
+      </div>
       {form && <ContractForm onClose={() => setForm(false)} />}
     </div>
   );

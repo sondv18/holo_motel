@@ -13,7 +13,11 @@ const welcome: TourDef = {
   routes: ['/dashboard'],
   steps: [
     {
+      // chỉ vào tiêu đề trang (không để hộp giữa màn hình): bộ chạy chờ trang Tổng quan vẽ xong rồi mới đếm
+      // các bước có điều kiện (checklist, việc trong kỳ), bấm ❓ lúc trang còn đang tải không bỏ nhầm bước
+      target: 'dash-head',
       route: '/dashboard',
+      side: 'bottom',
       title: 'Chào mừng đến HOLO Motel',
       body: 'Hướng dẫn sẽ đi lần lượt qua các màn chính theo công việc hằng tháng của nhà trọ. Bấm "Tiếp" để xem, "Bỏ qua" để dừng; mở lại và tiếp tục bất cứ lúc nào ở mục Hướng dẫn.',
     },

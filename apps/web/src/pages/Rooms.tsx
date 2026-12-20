@@ -65,15 +65,25 @@ function Venue() {
   const r = useQuery({ queryKey: ['rooms'], queryFn: () => api.get<RoomDto[]>('/rooms') });
   const [edit, setEdit] = useState<Edit | null>(null);
   const done = () => qc.invalidateQueries();
-  if (!b.data || !f.data || !r.data) return <Loading />;
+  // Hàng nút luôn vẽ, kể cả lúc đang tải: bước hướng dẫn "rooms-add-building" có từ lúc vào màn
+  const head = (
+    <div className="flex justify-between gap-2">
+      <p className="text-sm text-slate-500">{t('Đổi giá phòng chỉ áp dụng cho hợp đồng lập sau; hợp đồng đang thuê giữ giá đã ký.')}</p>
+      <Button data-tour="rooms-add-building" onClick={() => setEdit({ kind: 'building', v: null })}>
+        <Plus size={16} /> {t('Thêm tòa nhà')}
+      </Button>
+    </div>
+  );
+  if (!b.data || !f.data || !r.data)
+    return (
+      <div className="space-y-4">
+        {head}
+        <Loading />
+      </div>
+    );
   return (
     <div className="space-y-4">
-      <div className="flex justify-between gap-2">
-        <p className="text-sm text-slate-500">{t('Đổi giá phòng chỉ áp dụng cho hợp đồng lập sau; hợp đồng đang thuê giữ giá đã ký.')}</p>
-        <Button data-tour="rooms-add-building" onClick={() => setEdit({ kind: 'building', v: null })}>
-          <Plus size={16} /> {t('Thêm tòa nhà')}
-        </Button>
-      </div>
+      {head}
       {b.data.length === 0 && <Empty title={t('Chưa có tòa nhà')}>{t('Thêm tòa nhà, tầng rồi phòng; hoặc nạp dữ liệu mẫu ở Cài đặt.')}</Empty>}
       {b.data.map((bd) => (
         <Card

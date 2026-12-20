@@ -59,16 +59,21 @@ function Summary() {
           <Download size={16} /> {t('Xuất sổ thu chi')}
         </Button>
       </div>
-      {!r ? (
-        <Loading />
-      ) : (
-        <>
-          <div data-tour="reports-stats" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {/* Khung data-tour "reports-stats" luôn có, kể cả lúc đang tải: bấm ❓ khi dữ liệu chưa về không bỏ nhầm bước */}
+      <div data-tour="reports-stats">
+        {!r ? (
+          <Loading />
+        ) : (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat label={t('Đã lập hóa đơn')} value={fmtVnd(r.invoiced)} sub={r.adjustments ? `${t('Điều chỉnh')}: ${fmtVnd(r.adjustments)}` : undefined} />
             <Stat label={t('Thực thu')} value={fmtVnd(r.collected)} sub={`${t('Đã hoàn')}: ${fmtVnd(r.refunded)}`} />
             <Stat label={t('Cọc thu / hoàn')} value={`${fmtVnd(r.depositIn)} / ${fmtVnd(r.depositOut)}`} />
             <Stat label={t('Công nợ hiện tại')} value={fmtVnd(r.outstanding)} sub={t('{a} hợp đồng mới · {b} thanh lý', { a: r.newContracts, b: r.endedContracts })} />
           </div>
+        )}
+      </div>
+      {r && (
+        <>
           <div className="grid gap-4 lg:grid-cols-2">
             <Card title={t('Theo kỳ')}>
               <table className="w-full text-sm tabular-nums">

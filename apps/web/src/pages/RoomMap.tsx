@@ -35,7 +35,7 @@ export default function RoomMap() {
     <div className="space-y-5">
       <PageHeader
         title={t('Sơ đồ phòng')}
-        subtitle={d && <Legend counts={d.counts} value={filter} onChange={setFilter} />}
+        subtitle={<Legend counts={d?.counts ?? null} value={filter} onChange={setFilter} />}
         actions={
           can('contract.create') && (
             <Button data-tour="map-new-contract" onClick={() => setForm({})}>
@@ -44,6 +44,8 @@ export default function RoomMap() {
           )
         }
       />
+      {/* Khung data-tour "map-rooms" luôn có, kể cả lúc đang tải: bấm ❓ khi dữ liệu chưa về không bỏ nhầm bước */}
+      <div data-tour="map-rooms" className="space-y-3">
       {!d ? (
         <Loading />
       ) : d.buildings.length === 0 ? (
@@ -68,7 +70,7 @@ export default function RoomMap() {
                   return (
                     <div key={f.id}>
                       <div className="mb-2 text-sm font-semibold text-slate-500">{f.name}</div>
-                      <div data-tour="map-rooms" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
                         {rooms.map((r) => (
                           <RoomCard key={r.id} r={r} onClick={() => click(r)} />
                         ))}
@@ -80,6 +82,7 @@ export default function RoomMap() {
             ))}
         </>
       )}
+      </div>
       {picked && (
         <Modal open onClose={() => setPicked(null)} title={t('Phòng {name}', { name: picked.name })}>
           <div className="space-y-3 text-sm">
@@ -158,7 +161,8 @@ function RoomCard({ r, onClick }: { r: MapRoomDto; onClick: () => void }) {
   );
 }
 
-function Legend({ counts, value, onChange }: { counts: Record<RoomStatus, number>; value: RoomStatus | ''; onChange: (v: RoomStatus | '') => void }) {
+// Chú thích luôn vẽ (kể cả lúc đang tải, chưa có số) để bước hướng dẫn "map-legend" có từ lúc vào màn
+function Legend({ counts, value, onChange }: { counts: Record<RoomStatus, number> | null; value: RoomStatus | ''; onChange: (v: RoomStatus | '') => void }) {
   return (
     <div data-tour="map-legend" className="flex flex-wrap gap-2">
       {(Object.keys(ROOM_STATUS) as RoomStatus[]).map((k) => (
@@ -168,7 +172,7 @@ function Legend({ counts, value, onChange }: { counts: Record<RoomStatus, number
           className={cx('flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs', value === k ? 'border-brand-500 bg-brand-50 text-brand-800' : 'border-slate-200 bg-white text-slate-600')}
         >
           <span className={cx('h-2 w-2 rounded-full', ROOM_STATUS[k].dot)} />
-          {t(ROOM_STATUS[k].label)} <b className="tabular-nums">{counts[k]}</b>
+          {t(ROOM_STATUS[k].label)} {counts && <b className="tabular-nums">{counts[k]}</b>}
         </button>
       ))}
     </div>

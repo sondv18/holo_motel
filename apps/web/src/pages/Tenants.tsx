@@ -23,13 +23,15 @@ export default function Tenants() {
     <div className="space-y-4">
       <PageHeader title={t('Người thuê')} subtitle={t('Người đứng hợp đồng và người ở cùng')} />
       <Input data-tour="tenants-search" className="max-w-sm" placeholder={t('Tìm tên, SĐT, số giấy tờ…')} value={q} onChange={(e) => setQ(e.target.value)} />
+      {/* Khung data-tour luôn có, kể cả lúc đang tải: bấm ❓ khi dữ liệu chưa về không bỏ nhầm bước */}
+      <div data-tour="tenants-list">
       {list.isLoading ? (
         <Loading />
       ) : !list.data?.length ? (
         <Empty title={t('Không có người thuê')} />
       ) : (
         <Card>
-          <div data-tour="tenants-list" className="overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-slate-500">
                 <tr>
@@ -76,6 +78,7 @@ export default function Tenants() {
           </div>
         </Card>
       )}
+      </div>
       {edit && <EditTenant p={edit} onClose={() => setEdit(null)} onDone={() => qc.invalidateQueries()} />}
     </div>
   );

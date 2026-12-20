@@ -59,7 +59,17 @@ function Shop() {
   useEffect(() => {
     if (q.data) setF(q.data);
   }, [q.data]);
-  if (!f) return <Loading />;
+  // Lúc đang tải vẫn vẽ các khung data-tour: bấm ❓ khi dữ liệu chưa về không bỏ nhầm bước
+  if (!f)
+    return (
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        {['settings-shop', 'settings-demo', 'settings-print'].map((n) => (
+          <div key={n} data-tour={n}>
+            <Loading />
+          </div>
+        ))}
+      </div>
+    );
   const dirty = JSON.stringify(f) !== JSON.stringify(q.data);
   const save = async () => {
     setBusy(true);

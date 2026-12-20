@@ -126,13 +126,15 @@ export default function Meters() {
           </Button>
         )}
       </div>
+      {/* Khung data-tour luôn có, kể cả lúc đang tải: bấm ❓ khi dữ liệu chưa về không bỏ nhầm bước */}
+      <div data-tour="meters-sheet">
       {sheet.isLoading ? (
         <Loading />
       ) : rows.length === 0 ? (
         <Empty title={t('Không có phòng đang thuê')} />
       ) : (
         <Card>
-          <div data-tour="meters-sheet" className="overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-slate-500">
                 <tr>
@@ -162,6 +164,7 @@ export default function Meters() {
           </div>
         </Card>
       )}
+      </div>
       {edit && <EditReading r={edit} onClose={() => setEdit(null)} onDone={() => qc.invalidateQueries()} />}
     </div>
   );

@@ -112,13 +112,15 @@ function InvoiceList() {
           )}
         </div>
       </div>
+      {/* Khung data-tour luôn có, kể cả lúc đang tải: bấm ❓ khi dữ liệu chưa về không bỏ nhầm bước */}
+      <div data-tour="invoices-list">
       {list.isLoading ? (
         <Loading />
       ) : rows.length === 0 ? (
         <Empty title={t('Không có hóa đơn')}>{!allPeriods && t('Chốt chỉ số điện nước rồi bấm Lập hóa đơn tháng cho kỳ {p}.', { p: fmtMonth(period) })}</Empty>
       ) : (
         <Card>
-          <div data-tour="invoices-list" className="overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-slate-500">
                 <tr>
@@ -175,6 +177,7 @@ function InvoiceList() {
           </div>
         </Card>
       )}
+      </div>
       {open && <InvoiceView id={open} onClose={() => setOpen(null)} />}
       {gen && <GenerateModal period={period} buildings={buildings.data ?? []} onClose={() => setGen(false)} />}
     </>
