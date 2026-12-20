@@ -439,3 +439,18 @@ describe('múi giờ cơ sở cho giao diện', () => {
     expect(r.json().timezone).toBe(TZ);
   });
 });
+
+describe('quyền bảo trì phòng', () => {
+  it('nhân viên vận hành (maintenance.update) đánh dấu / kết thúc bảo trì phòng được, không sửa phòng được', async () => {
+    const staff = await userClient('staff');
+    await staff.ok('POST', `/rooms/${r102}/maintenance`, { on: true, note: 'Thay vòi nước' });
+    let map = await staff.ok<RoomMapDto>('GET', '/map');
+    const room = () => map.buildings.flatMap((b) => b.floors.flatMap((f) => f.rooms)).find((r) => r.id === r102)!;
+    expect(room().maintenance).toBe(true);
+    expect(room().maintenanceNote).toBe('Thay vòi nước');
+    await staff.ok('POST', `/rooms/${r102}/maintenance`, { on: false, note: '' });
+    map = await staff.ok<RoomMapDto>('GET', '/map');
+    expect(room().maintenance).toBe(false);
+    expect((await staff.req('POST', '/buildings', { name: 'Tòa B' })).statusCode).toBe(403);
+  });
+});

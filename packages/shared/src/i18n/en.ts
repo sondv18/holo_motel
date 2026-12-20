@@ -198,6 +198,8 @@ export const EN: Record<string, string> = {
   'Nhận phòng': 'Check in',
   'Phòng': 'Room',
   'Bảo trì': 'Maintenance',
+  'Đánh dấu bảo trì': 'Mark under maintenance',
+  'Kết thúc bảo trì': 'End maintenance',
   'Tiền cọc': 'Deposit',
   'Hình thức': 'Method',
   'Hộ chiếu': 'Passport',

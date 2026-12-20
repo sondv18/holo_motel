@@ -21,7 +21,7 @@ import { t } from '../lib/i18n.ts';
 import { fmtVnd } from '../lib/format.ts';
 import { toast } from '../lib/store.ts';
 import { Badge, Button, Card, Empty, Field, Input, Loading, PageHeader, Select, Tabs } from '../components/ui.tsx';
-import { ActionModal, MoneyInput, Toggle } from '../components/Kit.tsx';
+import { ActionModal, MoneyInput, RoomMaintModal, Toggle } from '../components/Kit.tsx';
 
 type Tab = 'rooms' | 'services' | 'billing';
 
@@ -141,7 +141,7 @@ function Venue() {
       {edit?.kind === 'building' && <BuildingModal v={edit.v} onClose={() => setEdit(null)} onDone={done} />}
       {edit?.kind === 'floor' && <FloorModal v={edit.v} buildingId={edit.buildingId} onClose={() => setEdit(null)} onDone={done} />}
       {edit?.kind === 'room' && <RoomModal v={edit.v} floorId={edit.floorId} floors={f.data} onClose={() => setEdit(null)} onDone={done} />}
-      {edit?.kind === 'maint' && <MaintModal v={edit.v} onClose={() => setEdit(null)} onDone={done} />}
+      {edit?.kind === 'maint' && <RoomMaintModal v={edit.v} onClose={() => setEdit(null)} onDone={done} />}
     </div>
   );
 }
@@ -249,26 +249,6 @@ function RoomModal({ v, floorId, floors, onClose, onDone }: M<RoomDto | null> & 
         <Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
       </Field>
       <Toggle checked={f.active} onChange={(active) => setF({ ...f, active })} label={t('Đang cho thuê')} />
-    </ActionModal>
-  );
-}
-
-function MaintModal({ v, onClose, onDone }: M<RoomDto>) {
-  const [note, setNote] = useState(v.maintenanceNote);
-  return (
-    <ActionModal
-      title={v.maintenance ? t('Kết thúc bảo trì phòng {room}', { room: v.name }) : t('Đánh dấu bảo trì phòng {room}', { room: v.name })}
-      onClose={onClose}
-      onSubmit={async () => {
-        await api.post(`/rooms/${v.id}/maintenance`, { on: !v.maintenance, note });
-        toast(t('Đã lưu'));
-        await onDone();
-      }}
-    >
-      {!v.maintenance && <p className="text-sm text-slate-500">{t('Phòng bảo trì không lập được hợp đồng mới; hợp đồng đang thuê không bị ảnh hưởng.')}</p>}
-      <Field label={t('Ghi chú')}>
-        <Input value={note} onChange={(e) => setNote(e.target.value)} />
-      </Field>
     </ActionModal>
   );
 }

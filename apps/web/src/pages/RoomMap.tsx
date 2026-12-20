@@ -3,8 +3,8 @@
 // số tiền còn nợ, lập hợp đồng cho phòng trống, mở hợp đồng đang ở.
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
-import { Plus, Users } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus, Users, Wrench } from 'lucide-react';
 import type { MapRoomDto, RoomMapDto, RoomStatus } from '@motel/shared';
 import { api } from '../lib/api.ts';
 import { t } from '../lib/i18n.ts';
@@ -13,10 +13,13 @@ import { useApp } from '../lib/store.ts';
 import { ROOM_STATUS } from '../lib/motel.ts';
 import { Button, Empty, Loading, Modal, PageHeader, Tabs, cx } from '../components/ui.tsx';
 import { ContractForm } from '../components/ContractForm.tsx';
+import { RoomMaintModal } from '../components/Kit.tsx';
 
 export default function RoomMap() {
   const nav = useNavigate();
   const can = useApp((s) => s.can);
+  const qc = useQueryClient();
+  const [maint, setMaint] = useState<MapRoomDto | null>(null);
   const q = useQuery({ queryKey: ['map'], queryFn: () => api.get<RoomMapDto>('/map'), refetchInterval: 60_000 });
   const [building, setBuilding] = useState('all');
   const [filter, setFilter] = useState<RoomStatus | ''>('');
@@ -100,9 +103,22 @@ export default function RoomMap() {
                 <Plus size={16} /> {t('Lập hợp đồng cho phòng này')}
               </Button>
             )}
+            {/* Nhân viên vận hành có quyền bảo trì nhưng không vào màn Nhà & phòng: đánh dấu ngay ở đây */}
+            {can('maintenance.update') && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setMaint(picked);
+                  setPicked(null);
+                }}
+              >
+                <Wrench size={16} /> {picked.maintenance ? t('Kết thúc bảo trì') : t('Đánh dấu bảo trì')}
+              </Button>
+            )}
           </div>
         </Modal>
       )}
+      {maint && <RoomMaintModal v={maint} onClose={() => setMaint(null)} onDone={() => qc.invalidateQueries({ queryKey: ['map'] })} />}
       {form && <ContractForm roomId={form.roomId} onClose={() => setForm(null)} />}
     </div>
   );

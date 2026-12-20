@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Camera, X } from 'lucide-react';
 import { ID_TYPES, type PayMethod, type PersonRef } from '@motel/shared';
 import type { z } from 'zod';
-import { errMsg } from '../lib/api.ts';
+import { api, errMsg } from '../lib/api.ts';
 import { t } from '../lib/i18n.ts';
 import { toast } from '../lib/store.ts';
 import { fmtVnd } from '../lib/format.ts';
@@ -197,5 +197,26 @@ export function Toggle(p: { checked: boolean; onChange: (v: boolean) => void; di
       <Switch {...p} />
       <span>{p.label}</span>
     </label>
+  );
+}
+
+/** Đánh dấu / kết thúc bảo trì phòng (quyền maintenance.update): dùng ở Nhà & phòng và Sơ đồ phòng. */
+export function RoomMaintModal({ v, onClose, onDone }: { v: { id: string; name: string; maintenance: boolean; maintenanceNote: string }; onClose: () => void; onDone: () => unknown }) {
+  const [note, setNote] = useState(v.maintenanceNote);
+  return (
+    <ActionModal
+      title={v.maintenance ? t('Kết thúc bảo trì phòng {room}', { room: v.name }) : t('Đánh dấu bảo trì phòng {room}', { room: v.name })}
+      onClose={onClose}
+      onSubmit={async () => {
+        await api.post(`/rooms/${v.id}/maintenance`, { on: !v.maintenance, note });
+        toast(t('Đã lưu'));
+        await onDone();
+      }}
+    >
+      {!v.maintenance && <p className="text-sm text-slate-500">{t('Phòng bảo trì không lập được hợp đồng mới; hợp đồng đang thuê không bị ảnh hưởng.')}</p>}
+      <Field label={t('Ghi chú')}>
+        <Input value={note} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+    </ActionModal>
   );
 }
