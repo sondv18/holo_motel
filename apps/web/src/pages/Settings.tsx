@@ -4,22 +4,22 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ShopDto } from '@motel/shared';
-import { api, errMsg } from '../lib/api.ts';
+import { api, download, errMsg } from '../lib/api.ts';
 import { setZone } from '../lib/zone.ts';
 import { t } from '../lib/i18n.ts';
 import { toast, useApp } from '../lib/store.ts';
 import { Appearance } from '../components/Appearance.tsx';
 import { OnboardingSettingsCard } from '../onboarding/index.ts';
 import { LegalSummary } from '../components/Terms.tsx';
-import { Button, Card, Field, Input, Loading, PageHeader, Select, Tabs } from '../components/ui.tsx';
+import { Button, Card, Field, Input, Loading, PageHeader, Select, Switch, Tabs } from '../components/ui.tsx';
 
-type Tab = 'shop' | 'appearance' | 'account';
+type Tab = 'shop' | 'data' | 'appearance' | 'account';
 
 export default function Settings() {
   const can = useApp((s) => s.can);
   const [sp, setSp] = useSearchParams();
   const items: { id: Tab; label: string }[] = [
-    ...(can('settings.manage') ? [{ id: 'shop' as Tab, label: t('Cơ sở') }] : []),
+    ...(can('settings.manage') ? [{ id: 'shop' as Tab, label: t('Cơ sở') }, { id: 'data' as Tab, label: t('Dữ liệu & sao lưu') }] : []),
     { id: 'appearance', label: t('Giao diện & ngôn ngữ') },
     { id: 'account', label: t('Tài khoản & điều khoản') },
   ];
@@ -33,6 +33,11 @@ export default function Settings() {
         <Tabs value={tab} onChange={setTab} items={items} />
       </div>
       {tab === 'shop' && <Shop />}
+      {tab === 'data' && (
+        <div className="grid items-start gap-4 xl:grid-cols-2">
+          <OrdersExcelCard />
+        </div>
+      )}
       {tab === 'appearance' && (
         <div className="space-y-4">
           <Appearance />
@@ -211,6 +216,64 @@ function DemoCard() {
       <Button variant="outline" onClick={run} loading={busy}>
         {t('Tạo dữ liệu mẫu')}
       </Button>
+    </Card>
+  );
+}
+
+/** Excel đơn hàng hằng ngày: tùy chọn sao lưu (mặc định bật), danh sách 5 file gần nhất và nút tải về. */
+function OrdersExcelCard() {
+  const qc = useQueryClient();
+  const can = useApp((s) => s.can);
+  const xl = useQuery({
+    queryKey: ['orders-excel'],
+    queryFn: () => api.get<{ enabled: boolean; keep: number; items: { name: string; size: number; createdAt: number }[] }>('/backups/orders-excel'),
+  });
+  const save = async (on: boolean) => {
+    try {
+      await api.put('/backups/orders-excel', { enabled: on });
+      toast(on ? t('Đã bật xuất Excel đơn hàng hằng ngày') : t('Đã tắt xuất Excel đơn hàng hằng ngày'));
+      await qc.invalidateQueries({ queryKey: ['orders-excel'] });
+    } catch (e) {
+      toast(errMsg(e), 'error');
+    }
+  };
+  const keep = xl.data?.keep ?? 5;
+  return (
+    <Card title={t('Excel đơn hàng hằng ngày')}>
+      <div className="space-y-3 text-sm" data-tour="orders-excel">
+        {!xl.data ? (
+          <Loading />
+        ) : can('settings.manage') ? (
+          <div className="flex items-start gap-3">
+            <Switch checked={xl.data.enabled} onChange={(v) => void save(v)} label={t('Xuất Excel danh sách đơn hàng mỗi ngày')} />
+            <div>
+              <div className="font-medium">{t('Xuất Excel danh sách đơn hàng mỗi ngày')}</div>
+              <p className="text-slate-500">
+                {t('Sau mỗi ngày bán, tự lưu file Excel các đơn của ngày đó cạnh bản sao lưu. Giữ {n} bản gần nhất. Mở được bằng Excel hoặc Google Sheets mà không cần phần mềm.', { n: keep })}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div>{xl.data.enabled ? t('Đang bật: tự lưu Excel đơn hàng mỗi ngày, giữ {n} bản gần nhất.', { n: keep }) : t('Đang tắt')}</div>
+        )}
+        {xl.data && xl.data.items.length > 0 ? (
+          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+            {xl.data.items.map((f) => (
+              <li key={f.name} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <span className="font-mono text-xs">{f.name}</span>
+                <span className="flex items-center gap-3">
+                  <span className="text-xs text-slate-500">{Math.max(1, Math.round(f.size / 1024))} KB</span>
+                  <Button size="sm" variant="outline" onClick={() => void download(`/backups/orders-excel/${encodeURIComponent(f.name)}/download`, f.name).catch((e) => toast(errMsg(e), 'error'))}>
+                    {t('Tải về')}
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : xl.data ? (
+          <div className="text-slate-500">{t('Chưa có file nào. File của một ngày được tạo sau khi ngày đó kết thúc (ngày không có đơn thì không tạo file).')}</div>
+        ) : null}
+      </div>
     </Card>
   );
 }
