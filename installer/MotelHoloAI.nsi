@@ -1,6 +1,6 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Bộ cài HOLO Motel - cài theo người dùng (không cần quyền Administrator)
-; Build: makensis /DVERSION=0.1.2 /DSRCDIR=..\release\MotelHoloAI /DOUTFILE=..\release\MotelHoloAI-0.1.2-Setup.exe MotelHoloAI.nsi
+; Build: makensis /DVERSION=0.1.3 /DSRCDIR=..\release\MotelHoloAI /DOUTFILE=..\release\MotelHoloAI-0.1.3-Setup.exe MotelHoloAI.nsi
 Unicode true
 ManifestDPIAware true
 RequestExecutionLevel user
