@@ -30,7 +30,7 @@ export function payInvoice(ctx: AppContext, actor: Actor, id: string, i: z.infer
     if (inv.voided) throw conflict('INVOICE_VOID', 'Hóa đơn đã hủy');
     const t = totalsOf(ctx, inv);
     if (t.balance <= 0) throw conflict('INVOICE_PAID', 'Hóa đơn đã thu đủ');
-    if (i.amount > t.balance) throw badRequest(`Số thu vượt số còn nợ (${t.balance}đ)`);
+    if (i.amount > t.balance) throw badRequest(`Số thu vượt số còn nợ (${t.balance.toLocaleString('vi-VN')}đ)`);
     record(ctx, actor, { clientKey: i.clientKey, contractId: inv.contract_id, invoiceId: id, kind: 'payment', method: i.method, amount: i.amount, note: i.note });
   });
   ctx.notify('invoices', 'contracts', 'rooms', 'shifts');
@@ -142,7 +142,7 @@ function settle(ctx: AppContext, actor: Actor, id: string, i: z.infer<typeof Ter
   const refund = left + credit;
   if (!preview) {
     if (debt > 0) {
-      if (!i.allowDebt) throw badRequest(`Khách còn thiếu ${debt}đ`);
+      if (!i.allowDebt) throw badRequest(`Khách còn thiếu ${debt.toLocaleString('vi-VN')}đ`);
       if (!roleCan(actor.role, 'payment.debt')) throw forbidden('Bạn không có quyền cho thanh lý còn nợ');
       if (i.debtReason.length < 2) throw badRequest('Nhập lý do ghi nợ');
     }
