@@ -1,6 +1,6 @@
 {
   "name": "holo-motel",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "private": true,
   "type": "module",
   "description": "HOLO Motel - quản lý nhà trọ, chung cư mini: sơ đồ phòng, hợp đồng thuê tháng, chỉ số điện nước, hóa đơn tháng, thu tiền và công nợ, thanh lý hoàn cọc; chạy trên máy hoặc trên VPS",
